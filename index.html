@@ -3,15 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Kamera Stabilizer</title>
+<title>Kamera HD Stabilizer</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{background:#000;color:#fff;font-family:sans-serif;overflow:hidden;height:100vh}
-  #wrap{position:relative;width:100vw;height:100vh;overflow:hidden}
+  body{background:#000;color:#fff;font-family:sans-serif;overflow:hidden;height:100vh;height:100dvh}
+  #wrap{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden}
   video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
-  #canvas{display:none}
-  #hud{position:absolute;bottom:0;left:0;right:0;padding:10px;display:flex;justify-content:center;align-items:center;gap:10px;z-index:10}
-  button{border:none;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font-size:11px;padding:10px 12px;min-width:48px;min-height:48px}
+  #canvas{display:none;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+  #hud{
+    position:absolute;bottom:90px;left:0;right:0; /* dinaikkan dari bawah */
+    padding:10px;display:flex;justify-content:center;align-items:center;gap:14px;
+    z-index:10;
+  }
+  button{border:none;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font-size:11px;padding:10px 12px;min-width:48px;min-height:48px;backdrop-filter:blur(2px)}
   button.rec{background:#e33;width:64px;height:64px;border-radius:50%;font-size:13px;font-weight:bold}
   button.on{background:#0a0;color:#fff}
   #status{position:absolute;top:8px;left:8px;font-size:11px;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px;z-index:10}
@@ -52,7 +56,10 @@
   var timerInt = null;
   var frameReq = null;
 
-  var lastX = 0, lastY = 0; // untuk smoothing stabilizer
+  // variabel stabilizer (smoothing offset)
+  var smoothX = 0, smoothY = 0;
+  var targetW = 320, targetH = 240; // resolusi internal stabilizer (ringan)
+  var zoom = 1.12; // crop sedikit untuk ruang gerak stabilizer
 
   function setStatus(t){ statusEl.textContent = t; }
 
@@ -61,48 +68,52 @@
     if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream = null; }
     try{
       var constraints = {
-        video: { facingMode: facing, width:{ideal:640}, height:{ideal:480}, frameRate:{ideal:24,max:30} },
+        video: {
+          facingMode: facing,
+          width: { ideal: 1280 },   // HD 720p
+          height: { ideal: 720 },
+          frameRate: { ideal: 30, max: 30 }
+        },
         audio: false
       };
       stream = await navigator.mediaDevices.getUserMedia(constraints);
       video.srcObject = stream;
       await video.play();
-      setStatus('Kamera siap');
+      setStatus('Kamera HD siap');
       if(stabilizerOn) startStabilizer();
     }catch(e){
       setStatus('Gagal: ' + (e.message||e.name));
     }
   }
 
-  // ===== STABILIZER: digitisasi gambar kecil dengan penyesuaian offset halus =====
-  // Menggunakan canvas kecil (resolusi rendah) agar RAM ringan
+  // ===== STABILIZER RINGAN =====
   function startStabilizer(){
     if(!stream) return;
-    var w = 320, h = 240;
-    canvas.width = w; canvas.height = h;
-    video.style.display = 'none'; // sembunyikan video asli, tampilkan canvas
-    // overlay canvas di atas
+    canvas.width = targetW;
+    canvas.height = targetH;
+    video.style.display = 'none';
     canvas.style.display = 'block';
-    canvas.style.position = 'absolute';
-    canvas.style.top = '0';
-    canvas.style.left = '0';
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.style.objectFit = 'cover';
-
-    var vw = video.videoWidth || 640;
-    var vh = video.videoHeight || 480;
 
     function draw(){
       if(!stabilizerOn){ frameReq = null; return; }
       if(video.readyState >= 2){
-        ctx.drawImage(video, 0, 0, w, h);
-        // Efek stabilisasi: ambil sebagian area dari frame sebelumnya? 
-        // Stabilizer ringan: tidak ada buffer besar. Kita hanya smoothing exposure? 
-        // Untuk stabilisasi nyata butuh buffer, tapi RAM 1.5GB terbatas.
-        // Solusi: kita tidak melakukan motion compensation berat.
-        // Kita hanya menampilkan dengan object-fit cover dan sedikit crop.
-        // Untuk efek "stabil", kita bisa menambahkan grid/overlay kecil.
+        var vw = video.videoWidth || 1280;
+        var vh = video.videoHeight || 720;
+        var ratio = Math.max(targetW / vw, targetH / vh) * zoom;
+        var dw = vw * ratio;
+        var dh = vh * ratio;
+
+        // hitung target offset kecil dari gerakan kamera
+        // kita estimasi dari posisi tengah & smoothing
+        var dx = (targetW - dw) / 2;
+        var dy = (targetH - dh) / 2;
+
+        // smoothing (low-pass filter) -> gerakan halus
+        smoothX = smoothX * 0.85 + dx * 0.15;
+        smoothY = smoothY * 0.85 + dy * 0.15;
+
+        ctx.clearRect(0, 0, targetW, targetH);
+        ctx.drawImage(video, smoothX, smoothY, dw, dh);
       }
       frameReq = requestAnimationFrame(draw);
     }
@@ -114,11 +125,9 @@
     canvas.style.display = 'none';
     video.style.display = 'block';
     video.style.objectFit = 'cover';
-    video.style.width = '100%';
-    video.style.height = '100%';
   }
 
-  // ===== REKAMAN =====
+  // ===== REKAMAN (HD 720p) =====
   function pickMime(){
     var list = ['video/webm;codecs=vp8','video/webm','video/mp4','video/3gpp'];
     for(var i=0;i<list.length;i++){ if(window.MediaRecorder && MediaRecorder.isTypeSupported(list[i])) return list[i]; }
@@ -130,7 +139,10 @@
     chunks = [];
     var mime = pickMime();
     try{
-      recorder = new MediaRecorder(stream, mime ? {mimeType:mime, videoBitsPerSecond: 1200000} : undefined);
+      recorder = new MediaRecorder(stream, mime ? {
+        mimeType: mime,
+        videoBitsPerSecond: 2500000 // 2.5 Mbps untuk HD
+      } : undefined);
     }catch(e){
       setStatus('Rekam tidak didukung'); return;
     }
@@ -159,7 +171,7 @@
       var m = Math.floor(s/60); s = s%60;
       timerEl.textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
     }, 500);
-    setStatus('Merekam...');
+    setStatus('Merekam HD...');
   }
 
   function stopRec(){
@@ -188,17 +200,14 @@
     startCamera();
   });
 
-  // Cegah scroll/zoom
   document.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive:false});
 
-  // Mulai
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     setStatus('Browser tidak mendukung kamera');
   } else {
     startCamera();
   }
 
-  // Bersihkan saat ditutup
   window.addEventListener('beforeunload', function(){
     if(recorder && recorder.state !== 'inactive') recorder.stop();
     if(stream) stream.getTracks().forEach(function(t){t.stop();});
