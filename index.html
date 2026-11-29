@@ -10,17 +10,34 @@
   #wrap{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden}
   video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
   #canvas{display:none;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+
+  /* ===== HUD ===== */
   #hud{
-    position:absolute;bottom:90px;left:0;right:0; /* dinaikkan dari bawah */
-    padding:10px;display:flex;justify-content:center;align-items:center;gap:14px;
-    z-index:10;
+    position:absolute;bottom:90px;left:0;right:0;
+    padding:10px;display:flex;justify-content:center;align-items:center;gap:12px;z-index:10;
   }
   button{border:none;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font-size:11px;padding:10px 12px;min-width:48px;min-height:48px;backdrop-filter:blur(2px)}
-  button.rec{background:#e33;width:64px;height:64px;border-radius:50%;font-size:13px;font-weight:bold}
-  button.on{background:#0a0;color:#fff}
+  button.rec{background:#e33;width:64px;height:64px;font-size:13px;font-weight:bold}
+  button.on{background:#0a0}
+
+  /* ===== Status & Timer ===== */
   #status{position:absolute;top:8px;left:8px;font-size:11px;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px;z-index:10}
   #timer{position:absolute;top:8px;right:8px;font-size:12px;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px;z-index:10;display:none}
-  .hidden{display:none!important}
+
+  /* ===== PANEL SETTING ===== */
+  #settings{
+    position:absolute;top:0;right:-260px;width:250px;height:100%;background:rgba(20,20,20,.95);
+    padding:16px;z-index:20;transition:right .25s ease;overflow-y:auto;
+    border-left:1px solid #333;
+  }
+  #settings.open{right:0}
+  #settings h3{font-size:13px;margin-bottom:12px;color:#0f0}
+  .row{margin-bottom:16px}
+  .row label{display:block;font-size:12px;margin-bottom:6px;color:#ddd}
+  .row input[type=range]{width:100%;accent-color:#0f0}
+  .row .val{float:right;color:#0f0;font-weight:bold}
+  .row select{width:100%;padding:8px;border-radius:6px;border:none;background:#333;color:#fff;font-size:13px}
+  #closeSet{width:100%;margin-top:10px;padding:10px;background:#e33;border-radius:8px;color:#fff;font-size:13px}
 </style>
 </head>
 <body>
@@ -29,12 +46,41 @@
   <canvas id="canvas"></canvas>
   <div id="status">Memuat kamera...</div>
   <div id="timer">00:00</div>
+
+  <!-- Panel Setting -->
+  <div id="settings">
+    <h3>⚙️ Pengaturan</h3>
+
+    <div class="row">
+      <label>Zoom <span class="val" id="zoomVal">1.0x</span></label>
+      <input type="range" id="zoomRange" min="1" max="5" step="0.1" value="1">
+    </div>
+
+    <div class="row">
+      <label>FPS <span class="val" id="fpsVal">30</span></label>
+      <input type="range" id="fpsRange" min="10" max="60" step="1" value="30">
+    </div>
+
+    <div class="row">
+      <label>Resolusi HD</label>
+      <select id="resSelect">
+        <option value="480">480p (SD - paling ringan)</option>
+        <option value="720" selected>720p (HD - direkomendasikan)</option>
+        <option value="1080">1080p (FHD - berat)</option>
+      </select>
+    </div>
+
+    <button id="closeSet">Tutup</button>
+  </div>
+
   <div id="hud">
     <button id="stabBtn" class="on">Stabil</button>
     <button id="recBtn" class="rec">REK</button>
     <button id="switchBtn">Ganti</button>
+    <button id="setBtn">⚙️</button>
   </div>
 </div>
+
 <script>
 (function(){
   var video = document.getElementById('preview');
@@ -45,6 +91,15 @@
   var stabBtn = document.getElementById('stabBtn');
   var recBtn = document.getElementById('recBtn');
   var switchBtn = document.getElementById('switchBtn');
+  var setBtn = document.getElementById('setBtn');
+  var settings = document.getElementById('settings');
+  var closeSet = document.getElementById('closeSet');
+
+  var zoomRange = document.getElementById('zoomRange');
+  var zoomVal = document.getElementById('zoomVal');
+  var fpsRange = document.getElementById('fpsRange');
+  var fpsVal = document.getElementById('fpsVal');
+  var resSelect = document.getElementById('resSelect');
 
   var stream = null;
   var recorder = null;
@@ -56,37 +111,46 @@
   var timerInt = null;
   var frameReq = null;
 
-  // variabel stabilizer (smoothing offset)
+  // ==== SETELAN ====
+  var zoomLevel = 1.0;   // zoom kamera (digital)
+  var fpsLevel = 30;     // frame rate
+  var resHeight = 720;   // tinggi resolusi HD
+
+  // stabilizer smoothing
   var smoothX = 0, smoothY = 0;
-  var targetW = 320, targetH = 240; // resolusi internal stabilizer (ringan)
-  var zoom = 1.12; // crop sedikit untuk ruang gerak stabilizer
+  var targetW = 320, targetH = 240; // resolusi internal canvas stabilizer (ringan)
 
   function setStatus(t){ statusEl.textContent = t; }
 
+  // ====== KAMERA ======
   async function startCamera(){
     setStatus('Meminta izin kamera...');
     if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream = null; }
+
+    // sesuaikan lebar berdasarkan tinggi yang dipilih (16:9)
+    var w = Math.round(resHeight * 16 / 9);
+
     try{
       var constraints = {
         video: {
           facingMode: facing,
-          width: { ideal: 1280 },   // HD 720p
-          height: { ideal: 720 },
-          frameRate: { ideal: 30, max: 30 }
+          width:  { ideal: w },
+          height: { ideal: resHeight },
+          frameRate: { ideal: fpsLevel, max: fpsLevel }
         },
         audio: false
       };
       stream = await navigator.mediaDevices.getUserMedia(constraints);
       video.srcObject = stream;
       await video.play();
-      setStatus('Kamera HD siap');
+      setStatus('Kamera ' + resHeight + 'p siap');
       if(stabilizerOn) startStabilizer();
     }catch(e){
       setStatus('Gagal: ' + (e.message||e.name));
     }
   }
 
-  // ===== STABILIZER RINGAN =====
+  // ====== STABILIZER ======
   function startStabilizer(){
     if(!stream) return;
     canvas.width = targetW;
@@ -99,16 +163,16 @@
       if(video.readyState >= 2){
         var vw = video.videoWidth || 1280;
         var vh = video.videoHeight || 720;
-        var ratio = Math.max(targetW / vw, targetH / vh) * zoom;
+
+        // rasio dasar cover + zoom
+        var ratio = Math.max(targetW / vw, targetH / vh) * zoomLevel;
         var dw = vw * ratio;
         var dh = vh * ratio;
 
-        // hitung target offset kecil dari gerakan kamera
-        // kita estimasi dari posisi tengah & smoothing
+        // pusatkan gambar lalu smoothing
         var dx = (targetW - dw) / 2;
         var dy = (targetH - dh) / 2;
 
-        // smoothing (low-pass filter) -> gerakan halus
         smoothX = smoothX * 0.85 + dx * 0.15;
         smoothY = smoothY * 0.85 + dy * 0.15;
 
@@ -127,7 +191,7 @@
     video.style.objectFit = 'cover';
   }
 
-  // ===== REKAMAN (HD 720p) =====
+  // ====== REKAMAN ======
   function pickMime(){
     var list = ['video/webm;codecs=vp8','video/webm','video/mp4','video/3gpp'];
     for(var i=0;i<list.length;i++){ if(window.MediaRecorder && MediaRecorder.isTypeSupported(list[i])) return list[i]; }
@@ -141,7 +205,7 @@
     try{
       recorder = new MediaRecorder(stream, mime ? {
         mimeType: mime,
-        videoBitsPerSecond: 2500000 // 2.5 Mbps untuk HD
+        videoBitsPerSecond: 2500000
       } : undefined);
     }catch(e){
       setStatus('Rekam tidak didukung'); return;
@@ -171,7 +235,7 @@
       var m = Math.floor(s/60); s = s%60;
       timerEl.textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
     }, 500);
-    setStatus('Merekam HD...');
+    setStatus('Merekam...');
   }
 
   function stopRec(){
@@ -184,7 +248,7 @@
     timerEl.style.display = 'none';
   }
 
-  // ===== EVENT =====
+  // ====== EVENT TOMBOL ======
   recBtn.addEventListener('click', function(){
     if(recording) stopRec(); else startRec();
   });
@@ -200,8 +264,33 @@
     startCamera();
   });
 
+  // Buka/tutup panel setting
+  setBtn.addEventListener('click', function(){ settings.classList.toggle('open'); });
+  closeSet.addEventListener('click', function(){ settings.classList.remove('open'); });
+
+  // Zoom
+  zoomRange.addEventListener('input', function(){
+    zoomLevel = parseFloat(this.value);
+    zoomVal.textContent = zoomLevel.toFixed(1) + 'x';
+  });
+
+  // FPS (butuh restart kamera)
+  fpsRange.addEventListener('input', function(){
+    fpsLevel = parseInt(this.value);
+    fpsVal.textContent = fpsLevel;
+  });
+  fpsRange.addEventListener('change', function(){ startCamera(); });
+
+  // Resolusi HD (butuh restart kamera)
+  resSelect.addEventListener('change', function(){
+    resHeight = parseInt(this.value);
+    startCamera();
+  });
+
+  // Cegah scroll
   document.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive:false});
 
+  // Mulai
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     setStatus('Browser tidak mendukung kamera');
   } else {
@@ -216,4 +305,4 @@
 })();
 </script>
 </body>
-</html>
+ </html>
