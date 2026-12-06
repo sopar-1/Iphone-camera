@@ -83,6 +83,17 @@ dialog textarea{width:100%;border-radius:10px;height:110px}
 .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .primary{padding:10px 18px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700}
 .hint{font-size:12px;color:var(--mute);margin-top:6px}
+.attach{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.6);font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.attach:active{transform:scale(.92)}
+.tray{max-width:720px;margin:0 auto 8px;display:flex;gap:8px;overflow-x:auto}
+.tray:empty{display:none}
+.chip{position:relative;flex:none;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;display:flex;align-items:center;min-height:40px}
+.chip img{display:block;height:56px;width:56px;object-fit:cover}
+.chip .name{padding:8px 32px 8px 10px;font-size:13px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(24,32,28,.78);color:#fff;font-size:12px;line-height:1}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;white-space:normal}
+.files img{height:120px;max-width:100%;border-radius:10px;object-fit:cover}
+.files .tag{font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(24,32,28,.1)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -95,7 +106,10 @@ dialog textarea{width:100%;border-radius:10px;height:110px}
 </header>
 <main class="scroller" id="scroller"><div class="wrap" id="chat"></div></main>
 <div class="bar compose">
+<div class="tray" id="tray"></div>
 <form id="form">
+<label class="attach" for="picker" aria-label="Lampirkan foto atau file">+</label>
+<input id="picker" type="file" multiple hidden accept="image/*,text/*,.md,.html,.css,.js,.jsx,.ts,.tsx,.json,.py,.sh,.csv,.xml,.yml,.yaml,.sql,.php,.java,.c,.cpp,.go,.rs,.log">
 <textarea id="input" rows="1" placeholder="Tulis pesan" enterkeyhint="send"></textarea>
 <button class="send" id="sendBtn" type="submit" aria-label="Kirim">Kirim</button>
 </form>
@@ -113,6 +127,8 @@ dialog textarea{width:100%;border-radius:10px;height:110px}
 <input id="cKey" type="password" autocomplete="off">
 <label for="cModel">Model</label>
 <input id="cModel" autocomplete="off">
+<label for="cMax">Maks token balasan</label>
+<input id="cMax" inputmode="numeric" autocomplete="off">
 <label for="cPrompt">System prompt</label>
 <textarea id="cPrompt"></textarea>
 <label for="cUrl">Ambil prompt dari GitHub</label>
@@ -121,7 +137,7 @@ dialog textarea{width:100%;border-radius:10px;height:110px}
 <div class="actions"><button class="ghost" id="closeBtn" type="button">Tutup</button><button class="primary" id="saveBtn" type="button">Simpan</button></div>
 </dialog>
 <script>
-const DEFAULTS={base:"https://router.bangunweb.com/v1",key:"",model:"bw-swift",prompt:"Jawab singkat dan langsung seperti senior developer. Tanpa kalimat pembuka atau penutup basa-basi. Tanpa emoji. Kode ditulis dalam blok kode berbahasa yang jelas."};
+const DEFAULTS={base:"https://router.bangunweb.com/v1",key:"",model:"bw-swift",max:8192,prompt:"Jawab singkat dan langsung seperti senior developer. Tanpa kalimat pembuka atau penutup basa-basi. Tanpa emoji. Kode ditulis dalam blok kode berbahasa yang jelas."};
 const STARTERS=["Buatkan fungsi debounce di JavaScript","Jelaskan perbedaan Docker dan VM","Rapikan SQL query yang lambat","Tulis skrip bash backup folder"];
 const $=id=>document.getElementById(id);
 const chat=$("chat"),scroller=$("scroller"),input=$("input"),sendBtn=$("sendBtn"),dlg=$("dlg");
@@ -134,7 +150,17 @@ let history=[];
 let controller=null;
 
 function current(){return sessions.find(s=>s.id===activeId)}
-function persist(){write("par.sessions",sessions);write("par.active",activeId)}
+function writeOk(key,val){try{localStorage.setItem(key,JSON.stringify(val));return true}catch(e){return false}}
+function persist(){
+if(!writeOk("par.sessions",sessions)){
+for(const s of [...sessions].reverse()){
+let stripped=false;
+for(const m of s.messages)if(m.images&&m.images.some(Boolean)){m.images=m.images.map(()=>"");stripped=true}
+if(stripped&&writeOk("par.sessions",sessions))break;
+}
+}
+write("par.active",activeId);
+}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function codeHtml(b){
 return `<figure class="code"><figcaption><span>${esc(b.l||"teks")}</span><span class="btns"><button type="button" class="alt" data-grow>Perluas</button><button type="button" data-copy>Salin</button></span></figcaption><pre><code>${esc(b.c)}</code></pre></figure>`;
@@ -206,7 +232,7 @@ chat.innerHTML="";
 if(!history.length){renderEmpty();return}
 for(const m of history){
 const el=addMsg(m.role);
-if(m.role==="user")el.textContent=m.content;
+if(m.role==="user")fillUser(el,m);
 else{el.innerHTML=md(m.content);addTools(el,m.content)}
 }
 toBottom();
@@ -265,14 +291,102 @@ $("scrim").addEventListener("click",closeDrawer);
 $("newBtn").addEventListener("click",startNew);
 $("dNew").addEventListener("click",startNew);
 
+let pending=[];
+const TEXT_EXT=/\.(txt|md|html?|css|jsx?|tsx?|json|py|sh|csv|xml|ya?ml|sql|php|java|c|cpp|go|rs|log)$/i;
+function readFile(file,mode){
+return new Promise((res,rej)=>{
+const r=new FileReader();
+r.onload=()=>res(r.result);
+r.onerror=rej;
+if(mode==="text")r.readAsText(file);else r.readAsDataURL(file);
+});
+}
+function shrink(dataUrl){
+return new Promise((res,rej)=>{
+const img=new Image();
+img.onload=()=>{
+const k=Math.min(1,1600/Math.max(img.width,img.height));
+const c=document.createElement("canvas");
+c.width=Math.round(img.width*k);
+c.height=Math.round(img.height*k);
+const x=c.getContext("2d");
+x.fillStyle="#fff";
+x.fillRect(0,0,c.width,c.height);
+x.drawImage(img,0,0,c.width,c.height);
+res(c.toDataURL("image/jpeg",0.8));
+};
+img.onerror=rej;
+img.src=dataUrl;
+});
+}
+async function addFiles(list){
+for(const f of list){
+if(f.type.startsWith("image/")){
+try{pending.push({kind:"image",name:f.name||"gambar",data:await shrink(await readFile(f))})}catch(e){alert("Gagal membaca "+f.name)}
+}else if(f.type.startsWith("text/")||TEXT_EXT.test(f.name)){
+if(f.size>400000){alert(f.name+" terlalu besar (maks 400 KB)");continue}
+const text=await readFile(f,"text");
+pending.push({kind:"file",name:f.name,text:text.slice(0,40000)});
+}else{
+alert(f.name+": format belum didukung. Kirim gambar atau file teks/kode.");
+}
+}
+renderTray();
+}
+function renderTray(){
+const tray=$("tray");
+tray.innerHTML="";
+pending.forEach((p,i)=>{
+const c=document.createElement("div");
+c.className="chip";
+c.innerHTML=(p.kind==="image"?'<img alt="">':'<span class="name">'+esc(p.name)+'</span>')+'<button type="button" aria-label="Hapus">x</button>';
+if(p.kind==="image")c.querySelector("img").src=p.data;
+c.querySelector("button").addEventListener("click",()=>{pending.splice(i,1);renderTray()});
+tray.appendChild(c);
+});
+}
+function fillUser(el,m){
+el.textContent=m.content||"";
+if((m.images&&m.images.length)||(m.files&&m.files.length)){
+const box=document.createElement("div");
+box.className="files";
+(m.images||[]).forEach(src=>{
+if(src){const i=document.createElement("img");i.src=src;i.alt="Lampiran gambar";box.appendChild(i)}
+else{const s=document.createElement("span");s.className="tag";s.textContent="gambar (dihapus dari riwayat)";box.appendChild(s)}
+});
+(m.files||[]).forEach(f=>{const s=document.createElement("span");s.className="tag";s.textContent=f.name;box.appendChild(s)});
+el.appendChild(box);
+}
+}
+function apiMessages(list){
+const withImg=[];
+list.forEach((m,i)=>{if(m.images&&m.images.some(Boolean))withImg.push(i)});
+const keep=new Set(withImg.slice(-2));
+return list.map((m,i)=>{
+if(m.role!=="user"||(!m.images&&!m.files))return {role:m.role,content:m.content};
+let text=m.content||"";
+(m.files||[]).forEach(f=>{text+="\n\nFile: "+f.name+"\n```\n"+f.text+"\n```"});
+const imgs=(m.images||[]).filter(Boolean);
+if(imgs.length&&keep.has(i))return {role:"user",content:[{type:"text",text},...imgs.map(u=>({type:"image_url",image_url:{url:u}}))]};
+if(m.images&&m.images.length)text+="\n\n[gambar terlampir sebelumnya tidak dikirim ulang]";
+return {role:"user",content:text};
+});
+}
 function setBusy(on){
 sendBtn.textContent=on?"Stop":"Kirim";
 sendBtn.classList.toggle("stop",on);
 sendBtn.setAttribute("aria-label",on?"Hentikan":"Kirim");
 }
+function emptyNote(f,e,th){
+if(e)return "Server mengirim error: "+e;
+if(f==="length")return "Balasan terpotong sebelum ada isi (finish_reason: length). Naikkan Maks token di Atur.";
+if(th)return "Model hanya mengirim proses berpikir tanpa jawaban"+(f?" (finish_reason: "+f+")":"")+". Naikkan Maks token di Atur atau kirim ulang.";
+return "Server menutup koneksi tanpa isi"+(f?" (finish_reason: "+f+")":"")+". Kirim ulang, atau persingkat permintaan."
+}
 async function send(text){
 text=text.trim();
-if(!text)return;
+if(!text&&!pending.length)return;
+if(!text)text="Lihat lampiran ini.";
 if(!cfg.key){openSettings();$("hint").textContent="Isi API key dulu.";return}
 let s=current();
 if(!s){
@@ -283,13 +397,20 @@ history=s.messages;
 }
 const target=history;
 if(!target.length){chat.innerHTML="";s.title=text.slice(0,42)}
-target.push({role:"user",content:text});
+const msg={role:"user",content:text};
+const imgs=pending.filter(p=>p.kind==="image").map(p=>p.data);
+const docs=pending.filter(p=>p.kind==="file").map(p=>({name:p.name,text:p.text}));
+if(imgs.length)msg.images=imgs;
+if(docs.length)msg.files=docs;
+pending=[];
+renderTray();
+target.push(msg);
 s.updated=Date.now();
 sessions=[s,...sessions.filter(x=>x!==s)];
 persist();
 setTitle();
 const me=addMsg("user");
-me.textContent=text;
+fillUser(me,msg);
 const ai=addMsg("ai");
 ai.innerHTML='<span class="dots"></span>';
 toBottom();
@@ -299,6 +420,7 @@ controller=new AbortController();
 setBusy(true);
 let reply="";
 let raf=0;
+let finish="",apiError="",thinking=false,raw="";
 const paint=()=>{
 raf=0;
 const stick=nearBottom();
@@ -311,7 +433,7 @@ try{
 const res=await fetch(cfg.base.replace(/\/$/,"")+"/chat/completions",{
 method:"POST",
 headers:{"Content-Type":"application/json",Authorization:"Bearer "+cfg.key},
-body:JSON.stringify({model:cfg.model,stream:true,messages:[{role:"system",content:cfg.prompt},...target]}),
+body:JSON.stringify({model:cfg.model,stream:true,max_tokens:cfg.max,messages:[{role:"system",content:cfg.prompt},...apiMessages(target)]}),
 signal:controller.signal
 });
 if(!res.ok)throw new Error("HTTP "+res.status+": "+(await res.text()).slice(0,300));
@@ -325,13 +447,15 @@ buf+=dec.decode(value,{stream:true});
 const lines=buf.split("\n");
 buf=lines.pop();
 for(const line of lines){
-if(!line.startsWith("data:"))continue;
+if(!line.startsWith("data:")){raw+=line;continue}
 const data=line.slice(5).trim();
 if(data==="[DONE]")continue;
-try{reply+=JSON.parse(data).choices[0].delta.content||""}catch(e){}
+try{const j=JSON.parse(data);if(j.error)apiError=typeof j.error==="string"?j.error:JSON.stringify(j.error);const c=j.choices&&j.choices[0];if(c){if(c.finish_reason)finish=c.finish_reason;const d=c.delta||c.message||{};reply+=d.content||"";if(d.reasoning_content||d.reasoning)thinking=true}}catch(e){}
 }
 if(!raf)raf=requestAnimationFrame(paint);
 }
+raw+=buf;
+if(!reply&&raw.trim()){try{const j=JSON.parse(raw);if(j.error)apiError=typeof j.error==="string"?j.error:JSON.stringify(j.error);const c=j.choices&&j.choices[0];if(c&&c.message)reply=c.message.content||"";if(c&&c.finish_reason)finish=c.finish_reason}catch(e){apiError=apiError||raw.slice(0,300)}}
 }catch(e){
 if(e.name!=="AbortError"){
 const note=e instanceof TypeError?"Request diblokir browser (kemungkinan CORS) atau jaringan putus.":e.message;
@@ -347,7 +471,7 @@ ai.innerHTML=md(reply);
 target.push({role:"assistant",content:reply});
 addTools(ai,reply);
 }else if(!ai.querySelector(".err")){
-ai.innerHTML='<p class="err">Tidak ada balasan.</p>';
+ai.innerHTML='<p class="err">'+esc(emptyNote(finish,apiError,thinking))+'</p>';
 target.pop();
 }
 s.updated=Date.now();
@@ -382,6 +506,7 @@ function openSettings(){
 $("cBase").value=cfg.base;
 $("cKey").value=cfg.key;
 $("cModel").value=cfg.model;
+$("cMax").value=cfg.max;
 $("cPrompt").value=cfg.prompt;
 $("hint").textContent="Key dan riwayat chat tersimpan di browser perangkat ini saja.";
 dlg.showModal();
@@ -389,7 +514,7 @@ dlg.showModal();
 $("setBtn").addEventListener("click",openSettings);
 $("closeBtn").addEventListener("click",()=>dlg.close());
 $("saveBtn").addEventListener("click",()=>{
-cfg={base:$("cBase").value.trim()||DEFAULTS.base,key:$("cKey").value.trim(),model:$("cModel").value.trim()||DEFAULTS.model,prompt:$("cPrompt").value.trim()};
+cfg={base:$("cBase").value.trim()||DEFAULTS.base,key:$("cKey").value.trim(),model:$("cModel").value.trim()||DEFAULTS.model,max:parseInt($("cMax").value,10)||DEFAULTS.max,prompt:$("cPrompt").value.trim()};
 write("par.cfg",cfg);
 dlg.close();
 });
@@ -407,6 +532,13 @@ $("hint").textContent="Prompt dimuat ("+t.length+" karakter). Tekan Simpan.";
 $("hint").textContent="Gagal ambil prompt: "+e.message;
 }
 });
+$("picker").addEventListener("change",async e=>{await addFiles([...e.target.files]);e.target.value=""});
+input.addEventListener("paste",e=>{
+const fs=[...(e.clipboardData&&e.clipboardData.files||[])];
+if(fs.length){e.preventDefault();addFiles(fs)}
+});
+const composeBar=document.querySelector(".compose");
+new ResizeObserver(()=>{scroller.style.paddingBottom=(composeBar.offsetHeight+16)+"px"}).observe(composeBar);
 const saved=current();
 if(saved){history=saved.messages;renderMessages()}else{renderEmpty()}
 setTitle();
