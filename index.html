@@ -15,12 +15,11 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .bar{position:fixed;left:0;right:0;z-index:5;background:var(--glass);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5)}
-.top{top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
-.top h1{font-size:20px;font-weight:700;letter-spacing:-.02em}
-.top .model{font:500 12px "JetBrains Mono",monospace;color:var(--mute);margin-right:auto;padding:2px 8px;border:1px solid var(--line);border-radius:99px}
-.ghost{padding:7px 12px;border-radius:99px;font-weight:500;font-size:14px;border:1px solid var(--line);background:rgba(255,255,255,.5)}
+.top{top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.top h1{flex:1;min-width:0;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ghost{padding:7px 12px;border-radius:99px;font-weight:500;font-size:14px;border:1px solid var(--line);background:rgba(255,255,255,.5);flex:none}
 .ghost:active{transform:scale(.96)}
-.scroller{height:100%;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 70px) 14px calc(env(safe-area-inset-bottom,0px) + 110px);scroll-behavior:smooth}
+.scroller{height:100%;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 70px) 14px calc(env(safe-area-inset-bottom,0px) + 110px)}
 .wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .empty{padding-top:14vh}
 .empty h2{font-size:30px;line-height:1.15;letter-spacing:-.03em;max-width:12em;margin-bottom:18px}
@@ -28,7 +27,6 @@ button{cursor:pointer;border:0;background:none}
 .starters button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.55);font-size:14px;line-height:1.35}
 .starters button:active{transform:scale(.97)}
 .msg.me{align-self:flex-end;max-width:88%;background:var(--mine);padding:9px 14px;border-radius:18px 18px 4px 18px;white-space:pre-wrap;word-break:break-word}
-.msg.ai{max-width:100%}
 .msg.ai>:first-child{margin-top:0}
 .msg p,.msg ul,.msg ol,.msg blockquote,.msg h2,.msg h3,.msg h4,.msg h5{margin-top:.7em}
 .msg ul,.msg ol{padding-left:1.3em}
@@ -41,23 +39,40 @@ button{cursor:pointer;border:0;background:none}
 .msg a{color:inherit;text-underline-offset:3px}
 .msg code{font:400 .88em "JetBrains Mono",monospace;background:rgba(24,32,28,.08);padding:.1em .35em;border-radius:5px}
 .code{margin-top:.8em;background:var(--code);border-radius:12px;overflow:hidden}
-.code figcaption{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 14px;font:400 12px "JetBrains Mono",monospace;color:#9db0a3;border-bottom:1px solid rgba(255,255,255,.08)}
+.code figcaption{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px 6px 14px;font:400 12px "JetBrains Mono",monospace;color:#9db0a3;border-bottom:1px solid rgba(255,255,255,.08)}
+.code .btns{display:flex;gap:6px}
 .code button{padding:5px 12px;border-radius:8px;background:var(--amber);color:var(--ink);font:700 12px "Hanken Grotesk",sans-serif}
+.code button.alt{background:rgba(255,255,255,.12);color:var(--codeink)}
 .code button.done{background:#b9d98a}
-.code pre{overflow-x:auto;padding:12px 14px;-webkit-overflow-scrolling:touch}
+.code pre{overflow:auto;max-height:360px;padding:12px 14px;-webkit-overflow-scrolling:touch}
+.code.tall pre{max-height:none}
+.streaming .code pre{max-height:210px}
 .code pre code{display:block;background:none;padding:0;color:var(--codeink);font-size:13px;line-height:1.55;white-space:pre}
 .tools{margin-top:6px}
 .tools button{font-size:13px;color:var(--mute);padding:4px 0;margin-right:14px}
-.tools button:hover{color:var(--ink)}
 .err{color:#b3261e;font-size:14px}
 .dots::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink);animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(.4);opacity:.4}}
 .compose{bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--line)}
 .compose form{max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
 textarea{flex:1;resize:none;max-height:160px;padding:11px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;line-height:1.4}
-.send{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;flex:none}
+.send{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;flex:none}
 .send.stop{background:var(--amber);color:var(--ink)}
 .send:active{transform:scale(.92)}
+.scrim{position:fixed;inset:0;z-index:15;background:rgba(24,32,28,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;bottom:0;left:0;z-index:20;width:min(310px,86vw);background:var(--bg);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .25s;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 10px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.drawer.on{transform:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px}
+.dhead h2{font-size:17px}
+.list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.item{display:flex;align-items:center;border-radius:12px}
+.item.on{background:var(--mine)}
+.item .open{flex:1;min-width:0;text-align:left;padding:9px 10px}
+.item .open b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .open small{color:var(--mute);font-size:12px}
+.item .mini{font-size:12px;color:var(--mute);padding:8px 6px}
+.none{color:var(--mute);font-size:14px;padding:10px}
 dialog{margin:auto;width:min(480px,calc(100% - 24px));max-height:90dvh;overflow-y:auto;border:0;border-radius:20px;padding:20px;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(24,32,28,.3)}
 dialog::backdrop{background:rgba(24,32,28,.35);backdrop-filter:blur(4px)}
 dialog h3{font-size:20px;margin-bottom:12px}
@@ -65,18 +80,17 @@ label{display:block;font-size:13px;font-weight:500;margin:12px 0 4px}
 input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 dialog textarea{width:100%;border-radius:10px;height:110px}
 .row{display:flex;gap:8px}
-.row .ghost{flex:none}
 .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .primary{padding:10px 18px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700}
 .hint{font-size:12px;color:var(--mute);margin-top:6px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="bar top">
-<h1>par</h1>
-<span class="model" id="modelTag"></span>
-<button class="ghost" id="newBtn">Chat baru</button>
+<button class="ghost" id="menuBtn">Riwayat</button>
+<h1 id="title">par</h1>
+<button class="ghost" id="newBtn">Baru</button>
 <button class="ghost" id="setBtn">Atur</button>
 </header>
 <main class="scroller" id="scroller"><div class="wrap" id="chat"></div></main>
@@ -86,6 +100,11 @@ dialog textarea{width:100%;border-radius:10px;height:110px}
 <button class="send" id="sendBtn" type="submit" aria-label="Kirim">Kirim</button>
 </form>
 </div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+<div class="dhead"><h2>Riwayat chat</h2><button class="ghost" id="dNew">Chat baru</button></div>
+<div class="list" id="list"></div>
+</aside>
 <dialog id="dlg">
 <h3>Pengaturan</h3>
 <label for="cBase">Base URL</label>
@@ -98,28 +117,27 @@ dialog textarea{width:100%;border-radius:10px;height:110px}
 <textarea id="cPrompt"></textarea>
 <label for="cUrl">Ambil prompt dari GitHub</label>
 <div class="row"><input id="cUrl" placeholder="https://github.com/user/repo/blob/main/file.md"><button class="ghost" id="loadBtn" type="button">Ambil</button></div>
-<p class="hint" id="hint">Key tersimpan di browser perangkat ini saja.</p>
+<p class="hint" id="hint">Key dan riwayat chat tersimpan di browser perangkat ini saja.</p>
 <div class="actions"><button class="ghost" id="closeBtn" type="button">Tutup</button><button class="primary" id="saveBtn" type="button">Simpan</button></div>
 </dialog>
 <script>
 const DEFAULTS={base:"https://router.bangunweb.com/v1",key:"",model:"bw-swift",prompt:"Jawab singkat dan langsung seperti senior developer. Tanpa kalimat pembuka atau penutup basa-basi. Tanpa emoji. Kode ditulis dalam blok kode berbahasa yang jelas."};
 const STARTERS=["Buatkan fungsi debounce di JavaScript","Jelaskan perbedaan Docker dan VM","Rapikan SQL query yang lambat","Tulis skrip bash backup folder"];
-let cfg=loadCfg();
-let history=[];
-let controller=null;
 const $=id=>document.getElementById(id);
 const chat=$("chat"),scroller=$("scroller"),input=$("input"),sendBtn=$("sendBtn"),dlg=$("dlg");
+function read(key,fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch(e){return fallback}}
+function write(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}}
+let cfg=Object.assign({},DEFAULTS,read("par.cfg",{}));
+let sessions=read("par.sessions",[]);
+let activeId=read("par.active",null);
+let history=[];
+let controller=null;
 
-function loadCfg(){
-try{return Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem("par.cfg")||"{}"))}catch(e){return Object.assign({},DEFAULTS)}
-}
-function saveCfg(){
-try{localStorage.setItem("par.cfg",JSON.stringify(cfg))}catch(e){}
-$("modelTag").textContent=cfg.model;
-}
+function current(){return sessions.find(s=>s.id===activeId)}
+function persist(){write("par.sessions",sessions);write("par.active",activeId)}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function codeHtml(b){
-return `<figure class="code"><figcaption><span>${esc(b.l||"teks")}</span><button type="button" data-copy>Salin</button></figcaption><pre><code>${esc(b.c)}</code></pre></figure>`;
+return `<figure class="code"><figcaption><span>${esc(b.l||"teks")}</span><span class="btns"><button type="button" class="alt" data-grow>Perluas</button><button type="button" data-copy>Salin</button></span></figcaption><pre><code>${esc(b.c)}</code></pre></figure>`;
 }
 function inline(t){
 return t.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
@@ -156,11 +174,15 @@ try{document.execCommand("copy")?res():rej()}catch(e){rej(e)}
 t.remove();
 });
 }
+function flash(btn,promise){
+const old=btn.textContent;
+promise.then(()=>{btn.textContent="Tersalin";btn.classList.add("done")}).catch(()=>{btn.textContent="Gagal"}).finally(()=>setTimeout(()=>{btn.textContent=old;btn.classList.remove("done")},1400));
+}
 function nearBottom(){return scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<140}
 function toBottom(){scroller.scrollTo({top:scroller.scrollHeight,behavior:"auto"})}
-function renderEmpty(){
-chat.innerHTML=`<div class="empty"><h2>Mau bikin apa hari ini?</h2><div class="starters">${STARTERS.map(s=>`<button type="button">${esc(s)}</button>`).join("")}</div></div>`;
-chat.querySelectorAll(".starters button").forEach(b=>b.addEventListener("click",()=>send(b.textContent)));
+function pinCode(el){
+const pres=el.querySelectorAll(".code pre");
+if(pres.length)pres[pres.length-1].scrollTop=pres[pres.length-1].scrollHeight;
 }
 function addMsg(role){
 const el=document.createElement("div");
@@ -168,6 +190,81 @@ el.className="msg "+(role==="user"?"me":"ai");
 chat.appendChild(el);
 return el;
 }
+function addTools(ai,reply){
+const tools=document.createElement("div");
+tools.className="tools";
+tools.innerHTML='<button type="button">Salin semua</button>';
+tools.firstChild.addEventListener("click",e=>flash(e.target,copyText(reply)));
+ai.appendChild(tools);
+}
+function renderEmpty(){
+chat.innerHTML=`<div class="empty"><h2>Mau bikin apa hari ini?</h2><div class="starters">${STARTERS.map(s=>`<button type="button">${esc(s)}</button>`).join("")}</div></div>`;
+chat.querySelectorAll(".starters button").forEach(b=>b.addEventListener("click",()=>send(b.textContent)));
+}
+function renderMessages(){
+chat.innerHTML="";
+if(!history.length){renderEmpty();return}
+for(const m of history){
+const el=addMsg(m.role);
+if(m.role==="user")el.textContent=m.content;
+else{el.innerHTML=md(m.content);addTools(el,m.content)}
+}
+toBottom();
+}
+function setTitle(){$("title").textContent=(current()&&current().title)||"par"}
+function renderList(){
+const box=$("list");
+if(!sessions.length){box.innerHTML='<p class="none">Belum ada chat tersimpan.</p>';return}
+box.innerHTML=sessions.map(s=>{
+const d=new Date(s.updated).toLocaleDateString("id-ID",{day:"numeric",month:"short"});
+return `<div class="item${s.id===activeId?" on":""}"><button class="open" data-id="${s.id}"><b>${esc(s.title)}</b><small>${d}</small></button><button class="mini" data-ren="${s.id}">Ubah</button><button class="mini" data-del="${s.id}">Hapus</button></div>`;
+}).join("");
+}
+function openDrawer(){renderList();$("drawer").classList.add("on");$("scrim").classList.add("on")}
+function closeDrawer(){$("drawer").classList.remove("on");$("scrim").classList.remove("on")}
+function startNew(){
+if(controller)controller.abort();
+activeId=null;
+history=[];
+persist();
+setTitle();
+renderEmpty();
+closeDrawer();
+}
+function openSession(id){
+const s=sessions.find(x=>x.id===id);
+if(!s)return;
+if(controller)controller.abort();
+activeId=id;
+history=s.messages;
+persist();
+setTitle();
+renderMessages();
+closeDrawer();
+}
+$("list").addEventListener("click",e=>{
+const open=e.target.closest("[data-id]");
+const ren=e.target.closest("[data-ren]");
+const del=e.target.closest("[data-del]");
+if(open){openSession(open.dataset.id);return}
+if(ren){
+const s=sessions.find(x=>x.id===ren.dataset.ren);
+const name=prompt("Nama chat",s.title);
+if(name&&name.trim()){s.title=name.trim().slice(0,60);persist();setTitle();renderList()}
+return;
+}
+if(del){
+const s=sessions.find(x=>x.id===del.dataset.del);
+if(!confirm('Hapus chat "'+s.title+'"?'))return;
+sessions=sessions.filter(x=>x.id!==s.id);
+if(s.id===activeId){startNew();openDrawer()}else{persist();renderList()}
+}
+});
+$("menuBtn").addEventListener("click",openDrawer);
+$("scrim").addEventListener("click",closeDrawer);
+$("newBtn").addEventListener("click",startNew);
+$("dNew").addEventListener("click",startNew);
+
 function setBusy(on){
 sendBtn.textContent=on?"Stop":"Kirim";
 sendBtn.classList.toggle("stop",on);
@@ -177,8 +274,20 @@ async function send(text){
 text=text.trim();
 if(!text)return;
 if(!cfg.key){openSettings();$("hint").textContent="Isi API key dulu.";return}
-if(!history.length)chat.innerHTML="";
-history.push({role:"user",content:text});
+let s=current();
+if(!s){
+s={id:Date.now().toString(36),title:text.slice(0,42),updated:Date.now(),messages:[]};
+sessions.unshift(s);
+activeId=s.id;
+history=s.messages;
+}
+const target=history;
+if(!target.length){chat.innerHTML="";s.title=text.slice(0,42)}
+target.push({role:"user",content:text});
+s.updated=Date.now();
+sessions=[s,...sessions.filter(x=>x!==s)];
+persist();
+setTitle();
 const me=addMsg("user");
 me.textContent=text;
 const ai=addMsg("ai");
@@ -190,12 +299,19 @@ controller=new AbortController();
 setBusy(true);
 let reply="";
 let raf=0;
-const paint=()=>{raf=0;const stick=nearBottom();ai.innerHTML=md(reply)||'<span class="dots"></span>';if(stick)toBottom()};
+const paint=()=>{
+raf=0;
+const stick=nearBottom();
+ai.classList.add("streaming");
+ai.innerHTML=md(reply)||'<span class="dots"></span>';
+pinCode(ai);
+if(stick)toBottom();
+};
 try{
 const res=await fetch(cfg.base.replace(/\/$/,"")+"/chat/completions",{
 method:"POST",
 headers:{"Content-Type":"application/json",Authorization:"Bearer "+cfg.key},
-body:JSON.stringify({model:cfg.model,stream:true,messages:[{role:"system",content:cfg.prompt},...history]}),
+body:JSON.stringify({model:cfg.model,stream:true,messages:[{role:"system",content:cfg.prompt},...target]}),
 signal:controller.signal
 });
 if(!res.ok)throw new Error("HTTP "+res.status+": "+(await res.text()).slice(0,300));
@@ -219,36 +335,35 @@ if(!raf)raf=requestAnimationFrame(paint);
 }catch(e){
 if(e.name!=="AbortError"){
 const note=e instanceof TypeError?"Request diblokir browser (kemungkinan CORS) atau jaringan putus.":e.message;
-reply+=(reply?"\n\n":"")+"";
-ai.innerHTML=md(reply)+`<p class="err">${esc(note)}</p>`;
+ai.classList.remove("streaming");
+ai.innerHTML=(reply?md(reply):"")+`<p class="err">${esc(note)}</p>`;
+if(!reply)target.pop();
 }
 }
 if(raf)cancelAnimationFrame(raf);
+ai.classList.remove("streaming");
 if(reply){
 ai.innerHTML=md(reply);
-history.push({role:"assistant",content:reply});
-const tools=document.createElement("div");
-tools.className="tools";
-tools.innerHTML='<button type="button" data-all>Salin semua</button>';
-tools.firstChild.addEventListener("click",e=>flash(e.target,copyText(reply)));
-ai.appendChild(tools);
+target.push({role:"assistant",content:reply});
+addTools(ai,reply);
 }else if(!ai.querySelector(".err")){
 ai.innerHTML='<p class="err">Tidak ada balasan.</p>';
-history.pop();
-}else{
-history.pop();
+target.pop();
 }
+s.updated=Date.now();
+persist();
 controller=null;
 setBusy(false);
 }
-function flash(btn,promise){
-const old=btn.textContent;
-promise.then(()=>{btn.textContent="Tersalin";btn.classList.add("done")}).catch(()=>{btn.textContent="Gagal"}).finally(()=>setTimeout(()=>{btn.textContent=old;btn.classList.remove("done")},1400));
-}
 chat.addEventListener("click",e=>{
-const btn=e.target.closest("[data-copy]");
-if(!btn)return;
-flash(btn,copyText(btn.closest(".code").querySelector("code").textContent));
+const copy=e.target.closest("[data-copy]");
+const grow=e.target.closest("[data-grow]");
+if(copy)flash(copy,copyText(copy.closest(".code").querySelector("code").textContent));
+if(grow){
+const fig=grow.closest(".code");
+fig.classList.toggle("tall");
+grow.textContent=fig.classList.contains("tall")?"Ciutkan":"Perluas";
+}
 });
 function grow(){
 input.style.height="auto";
@@ -263,24 +378,19 @@ e.preventDefault();
 if(controller){controller.abort();return}
 send(input.value);
 });
-$("newBtn").addEventListener("click",()=>{
-if(controller)controller.abort();
-history=[];
-renderEmpty();
-});
 function openSettings(){
 $("cBase").value=cfg.base;
 $("cKey").value=cfg.key;
 $("cModel").value=cfg.model;
 $("cPrompt").value=cfg.prompt;
-$("hint").textContent="Key tersimpan di browser perangkat ini saja.";
+$("hint").textContent="Key dan riwayat chat tersimpan di browser perangkat ini saja.";
 dlg.showModal();
 }
 $("setBtn").addEventListener("click",openSettings);
 $("closeBtn").addEventListener("click",()=>dlg.close());
 $("saveBtn").addEventListener("click",()=>{
 cfg={base:$("cBase").value.trim()||DEFAULTS.base,key:$("cKey").value.trim(),model:$("cModel").value.trim()||DEFAULTS.model,prompt:$("cPrompt").value.trim()};
-saveCfg();
+write("par.cfg",cfg);
 dlg.close();
 });
 $("loadBtn").addEventListener("click",async()=>{
@@ -297,8 +407,9 @@ $("hint").textContent="Prompt dimuat ("+t.length+" karakter). Tekan Simpan.";
 $("hint").textContent="Gagal ambil prompt: "+e.message;
 }
 });
-saveCfg();
-renderEmpty();
+const saved=current();
+if(saved){history=saved.messages;renderMessages()}else{renderEmpty()}
+setTitle();
 if(!cfg.key)setTimeout(openSettings,300);
 </script>
 </body>
