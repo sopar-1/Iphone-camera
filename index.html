@@ -1,308 +1,305 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Kamera HD Stabilizer</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>par</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{background:#000;color:#fff;font-family:sans-serif;overflow:hidden;height:100vh;height:100dvh}
-  #wrap{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden}
-  video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
-  #canvas{display:none;position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
-
-  /* ===== HUD ===== */
-  #hud{
-    position:absolute;bottom:90px;left:0;right:0;
-    padding:10px;display:flex;justify-content:center;align-items:center;gap:12px;z-index:10;
-  }
-  button{border:none;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font-size:11px;padding:10px 12px;min-width:48px;min-height:48px;backdrop-filter:blur(2px)}
-  button.rec{background:#e33;width:64px;height:64px;font-size:13px;font-weight:bold}
-  button.on{background:#0a0}
-
-  /* ===== Status & Timer ===== */
-  #status{position:absolute;top:8px;left:8px;font-size:11px;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px;z-index:10}
-  #timer{position:absolute;top:8px;right:8px;font-size:12px;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px;z-index:10;display:none}
-
-  /* ===== PANEL SETTING ===== */
-  #settings{
-    position:absolute;top:0;right:-260px;width:250px;height:100%;background:rgba(20,20,20,.95);
-    padding:16px;z-index:20;transition:right .25s ease;overflow-y:auto;
-    border-left:1px solid #333;
-  }
-  #settings.open{right:0}
-  #settings h3{font-size:13px;margin-bottom:12px;color:#0f0}
-  .row{margin-bottom:16px}
-  .row label{display:block;font-size:12px;margin-bottom:6px;color:#ddd}
-  .row input[type=range]{width:100%;accent-color:#0f0}
-  .row .val{float:right;color:#0f0;font-weight:bold}
-  .row select{width:100%;padding:8px;border-radius:6px;border:none;background:#333;color:#fff;font-size:13px}
-  #closeSet{width:100%;margin-top:10px;padding:10px;background:#e33;border-radius:8px;color:#fff;font-size:13px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f2f3ee;--ink:#18201c;--mute:#66726b;--line:#d9ddd2;--mine:#dfe8cf;--amber:#f0b429;--code:#14201a;--codeink:#e4eddf;--glass:rgba(242,243,238,.72)}
+html,body{height:100%}
+body{font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;z-index:5;background:var(--glass);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5)}
+.top{top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.top h1{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.top .model{font:500 12px "JetBrains Mono",monospace;color:var(--mute);margin-right:auto;padding:2px 8px;border:1px solid var(--line);border-radius:99px}
+.ghost{padding:7px 12px;border-radius:99px;font-weight:500;font-size:14px;border:1px solid var(--line);background:rgba(255,255,255,.5)}
+.ghost:active{transform:scale(.96)}
+.scroller{height:100%;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 70px) 14px calc(env(safe-area-inset-bottom,0px) + 110px);scroll-behavior:smooth}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.empty{padding-top:14vh}
+.empty h2{font-size:30px;line-height:1.15;letter-spacing:-.03em;max-width:12em;margin-bottom:18px}
+.starters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.starters button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.55);font-size:14px;line-height:1.35}
+.starters button:active{transform:scale(.97)}
+.msg.me{align-self:flex-end;max-width:88%;background:var(--mine);padding:9px 14px;border-radius:18px 18px 4px 18px;white-space:pre-wrap;word-break:break-word}
+.msg.ai{max-width:100%}
+.msg.ai>:first-child{margin-top:0}
+.msg p,.msg ul,.msg ol,.msg blockquote,.msg h2,.msg h3,.msg h4,.msg h5{margin-top:.7em}
+.msg ul,.msg ol{padding-left:1.3em}
+.msg li{margin-top:.2em}
+.msg h2{font-size:1.3em;letter-spacing:-.02em}
+.msg h3{font-size:1.15em}
+.msg h4,.msg h5{font-size:1em}
+.msg blockquote{padding-left:12px;border-left:3px solid var(--amber);color:var(--mute)}
+.msg hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.msg a{color:inherit;text-underline-offset:3px}
+.msg code{font:400 .88em "JetBrains Mono",monospace;background:rgba(24,32,28,.08);padding:.1em .35em;border-radius:5px}
+.code{margin-top:.8em;background:var(--code);border-radius:12px;overflow:hidden}
+.code figcaption{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 14px;font:400 12px "JetBrains Mono",monospace;color:#9db0a3;border-bottom:1px solid rgba(255,255,255,.08)}
+.code button{padding:5px 12px;border-radius:8px;background:var(--amber);color:var(--ink);font:700 12px "Hanken Grotesk",sans-serif}
+.code button.done{background:#b9d98a}
+.code pre{overflow-x:auto;padding:12px 14px;-webkit-overflow-scrolling:touch}
+.code pre code{display:block;background:none;padding:0;color:var(--codeink);font-size:13px;line-height:1.55;white-space:pre}
+.tools{margin-top:6px}
+.tools button{font-size:13px;color:var(--mute);padding:4px 0;margin-right:14px}
+.tools button:hover{color:var(--ink)}
+.err{color:#b3261e;font-size:14px}
+.dots::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(.4);opacity:.4}}
+.compose{bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--line)}
+.compose form{max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;max-height:160px;padding:11px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;line-height:1.4}
+.send{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;flex:none}
+.send.stop{background:var(--amber);color:var(--ink)}
+.send:active{transform:scale(.92)}
+dialog{margin:auto;width:min(480px,calc(100% - 24px));max-height:90dvh;overflow-y:auto;border:0;border-radius:20px;padding:20px;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(24,32,28,.3)}
+dialog::backdrop{background:rgba(24,32,28,.35);backdrop-filter:blur(4px)}
+dialog h3{font-size:20px;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:500;margin:12px 0 4px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+dialog textarea{width:100%;border-radius:10px;height:110px}
+.row{display:flex;gap:8px}
+.row .ghost{flex:none}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.primary{padding:10px 18px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700}
+.hint{font-size:12px;color:var(--mute);margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<div id="wrap">
-  <video id="preview" autoplay muted playsinline></video>
-  <canvas id="canvas"></canvas>
-  <div id="status">Memuat kamera...</div>
-  <div id="timer">00:00</div>
-
-  <!-- Panel Setting -->
-  <div id="settings">
-    <h3>⚙️ Pengaturan</h3>
-
-    <div class="row">
-      <label>Zoom <span class="val" id="zoomVal">1.0x</span></label>
-      <input type="range" id="zoomRange" min="1" max="5" step="0.1" value="1">
-    </div>
-
-    <div class="row">
-      <label>FPS <span class="val" id="fpsVal">30</span></label>
-      <input type="range" id="fpsRange" min="10" max="60" step="1" value="30">
-    </div>
-
-    <div class="row">
-      <label>Resolusi HD</label>
-      <select id="resSelect">
-        <option value="480">480p (SD - paling ringan)</option>
-        <option value="720" selected>720p (HD - direkomendasikan)</option>
-        <option value="1080">1080p (FHD - berat)</option>
-      </select>
-    </div>
-
-    <button id="closeSet">Tutup</button>
-  </div>
-
-  <div id="hud">
-    <button id="stabBtn" class="on">Stabil</button>
-    <button id="recBtn" class="rec">REK</button>
-    <button id="switchBtn">Ganti</button>
-    <button id="setBtn">⚙️</button>
-  </div>
+<header class="bar top">
+<h1>par</h1>
+<span class="model" id="modelTag"></span>
+<button class="ghost" id="newBtn">Chat baru</button>
+<button class="ghost" id="setBtn">Atur</button>
+</header>
+<main class="scroller" id="scroller"><div class="wrap" id="chat"></div></main>
+<div class="bar compose">
+<form id="form">
+<textarea id="input" rows="1" placeholder="Tulis pesan" enterkeyhint="send"></textarea>
+<button class="send" id="sendBtn" type="submit" aria-label="Kirim">Kirim</button>
+</form>
 </div>
-
+<dialog id="dlg">
+<h3>Pengaturan</h3>
+<label for="cBase">Base URL</label>
+<input id="cBase" autocomplete="off">
+<label for="cKey">API key</label>
+<input id="cKey" type="password" autocomplete="off">
+<label for="cModel">Model</label>
+<input id="cModel" autocomplete="off">
+<label for="cPrompt">System prompt</label>
+<textarea id="cPrompt"></textarea>
+<label for="cUrl">Ambil prompt dari GitHub</label>
+<div class="row"><input id="cUrl" placeholder="https://github.com/user/repo/blob/main/file.md"><button class="ghost" id="loadBtn" type="button">Ambil</button></div>
+<p class="hint" id="hint">Key tersimpan di browser perangkat ini saja.</p>
+<div class="actions"><button class="ghost" id="closeBtn" type="button">Tutup</button><button class="primary" id="saveBtn" type="button">Simpan</button></div>
+</dialog>
 <script>
-(function(){
-  var video = document.getElementById('preview');
-  var canvas = document.getElementById('canvas');
-  var ctx = canvas.getContext('2d');
-  var statusEl = document.getElementById('status');
-  var timerEl = document.getElementById('timer');
-  var stabBtn = document.getElementById('stabBtn');
-  var recBtn = document.getElementById('recBtn');
-  var switchBtn = document.getElementById('switchBtn');
-  var setBtn = document.getElementById('setBtn');
-  var settings = document.getElementById('settings');
-  var closeSet = document.getElementById('closeSet');
+const DEFAULTS={base:"https://router.bangunweb.com/v1",key:"",model:"bw-swift",prompt:"Jawab singkat dan langsung seperti senior developer. Tanpa kalimat pembuka atau penutup basa-basi. Tanpa emoji. Kode ditulis dalam blok kode berbahasa yang jelas."};
+const STARTERS=["Buatkan fungsi debounce di JavaScript","Jelaskan perbedaan Docker dan VM","Rapikan SQL query yang lambat","Tulis skrip bash backup folder"];
+let cfg=loadCfg();
+let history=[];
+let controller=null;
+const $=id=>document.getElementById(id);
+const chat=$("chat"),scroller=$("scroller"),input=$("input"),sendBtn=$("sendBtn"),dlg=$("dlg");
 
-  var zoomRange = document.getElementById('zoomRange');
-  var zoomVal = document.getElementById('zoomVal');
-  var fpsRange = document.getElementById('fpsRange');
-  var fpsVal = document.getElementById('fpsVal');
-  var resSelect = document.getElementById('resSelect');
-
-  var stream = null;
-  var recorder = null;
-  var chunks = [];
-  var recording = false;
-  var stabilizerOn = true;
-  var facing = 'environment';
-  var startTime = 0;
-  var timerInt = null;
-  var frameReq = null;
-
-  // ==== SETELAN ====
-  var zoomLevel = 1.0;   // zoom kamera (digital)
-  var fpsLevel = 30;     // frame rate
-  var resHeight = 720;   // tinggi resolusi HD
-
-  // stabilizer smoothing
-  var smoothX = 0, smoothY = 0;
-  var targetW = 320, targetH = 240; // resolusi internal canvas stabilizer (ringan)
-
-  function setStatus(t){ statusEl.textContent = t; }
-
-  // ====== KAMERA ======
-  async function startCamera(){
-    setStatus('Meminta izin kamera...');
-    if(stream){ stream.getTracks().forEach(function(t){t.stop();}); stream = null; }
-
-    // sesuaikan lebar berdasarkan tinggi yang dipilih (16:9)
-    var w = Math.round(resHeight * 16 / 9);
-
-    try{
-      var constraints = {
-        video: {
-          facingMode: facing,
-          width:  { ideal: w },
-          height: { ideal: resHeight },
-          frameRate: { ideal: fpsLevel, max: fpsLevel }
-        },
-        audio: false
-      };
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
-      video.srcObject = stream;
-      await video.play();
-      setStatus('Kamera ' + resHeight + 'p siap');
-      if(stabilizerOn) startStabilizer();
-    }catch(e){
-      setStatus('Gagal: ' + (e.message||e.name));
-    }
-  }
-
-  // ====== STABILIZER ======
-  function startStabilizer(){
-    if(!stream) return;
-    canvas.width = targetW;
-    canvas.height = targetH;
-    video.style.display = 'none';
-    canvas.style.display = 'block';
-
-    function draw(){
-      if(!stabilizerOn){ frameReq = null; return; }
-      if(video.readyState >= 2){
-        var vw = video.videoWidth || 1280;
-        var vh = video.videoHeight || 720;
-
-        // rasio dasar cover + zoom
-        var ratio = Math.max(targetW / vw, targetH / vh) * zoomLevel;
-        var dw = vw * ratio;
-        var dh = vh * ratio;
-
-        // pusatkan gambar lalu smoothing
-        var dx = (targetW - dw) / 2;
-        var dy = (targetH - dh) / 2;
-
-        smoothX = smoothX * 0.85 + dx * 0.15;
-        smoothY = smoothY * 0.85 + dy * 0.15;
-
-        ctx.clearRect(0, 0, targetW, targetH);
-        ctx.drawImage(video, smoothX, smoothY, dw, dh);
-      }
-      frameReq = requestAnimationFrame(draw);
-    }
-    draw();
-  }
-
-  function stopStabilizer(){
-    if(frameReq){ cancelAnimationFrame(frameReq); frameReq = null; }
-    canvas.style.display = 'none';
-    video.style.display = 'block';
-    video.style.objectFit = 'cover';
-  }
-
-  // ====== REKAMAN ======
-  function pickMime(){
-    var list = ['video/webm;codecs=vp8','video/webm','video/mp4','video/3gpp'];
-    for(var i=0;i<list.length;i++){ if(window.MediaRecorder && MediaRecorder.isTypeSupported(list[i])) return list[i]; }
-    return '';
-  }
-
-  function startRec(){
-    if(!stream){ setStatus('Kamera belum siap'); return; }
-    chunks = [];
-    var mime = pickMime();
-    try{
-      recorder = new MediaRecorder(stream, mime ? {
-        mimeType: mime,
-        videoBitsPerSecond: 2500000
-      } : undefined);
-    }catch(e){
-      setStatus('Rekam tidak didukung'); return;
-    }
-    recorder.ondataavailable = function(ev){ if(ev.data && ev.data.size>0) chunks.push(ev.data); };
-    recorder.onstop = function(){
-      var blob = new Blob(chunks, {type: recorder.mimeType || 'video/webm'});
-      chunks = [];
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'rekaman_' + Date.now() + '.webm';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 3000);
-      setStatus('Rekaman disimpan');
-    };
-    recorder.start(1000);
-    recording = true;
-    recBtn.textContent = 'STOP';
-    recBtn.style.background = '#fff';
-    recBtn.style.color = '#e33';
-    startTime = Date.now();
-    timerEl.style.display = 'block';
-    timerInt = setInterval(function(){
-      var s = Math.floor((Date.now()-startTime)/1000);
-      var m = Math.floor(s/60); s = s%60;
-      timerEl.textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
-    }, 500);
-    setStatus('Merekam...');
-  }
-
-  function stopRec(){
-    if(recorder && recorder.state !== 'inactive') recorder.stop();
-    recording = false;
-    recBtn.textContent = 'REK';
-    recBtn.style.background = '#e33';
-    recBtn.style.color = '#fff';
-    if(timerInt){ clearInterval(timerInt); timerInt = null; }
-    timerEl.style.display = 'none';
-  }
-
-  // ====== EVENT TOMBOL ======
-  recBtn.addEventListener('click', function(){
-    if(recording) stopRec(); else startRec();
-  });
-
-  stabBtn.addEventListener('click', function(){
-    stabilizerOn = !stabilizerOn;
-    stabBtn.classList.toggle('on', stabilizerOn);
-    if(stabilizerOn){ startStabilizer(); } else { stopStabilizer(); }
-  });
-
-  switchBtn.addEventListener('click', function(){
-    facing = (facing === 'environment') ? 'user' : 'environment';
-    startCamera();
-  });
-
-  // Buka/tutup panel setting
-  setBtn.addEventListener('click', function(){ settings.classList.toggle('open'); });
-  closeSet.addEventListener('click', function(){ settings.classList.remove('open'); });
-
-  // Zoom
-  zoomRange.addEventListener('input', function(){
-    zoomLevel = parseFloat(this.value);
-    zoomVal.textContent = zoomLevel.toFixed(1) + 'x';
-  });
-
-  // FPS (butuh restart kamera)
-  fpsRange.addEventListener('input', function(){
-    fpsLevel = parseInt(this.value);
-    fpsVal.textContent = fpsLevel;
-  });
-  fpsRange.addEventListener('change', function(){ startCamera(); });
-
-  // Resolusi HD (butuh restart kamera)
-  resSelect.addEventListener('change', function(){
-    resHeight = parseInt(this.value);
-    startCamera();
-  });
-
-  // Cegah scroll
-  document.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive:false});
-
-  // Mulai
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    setStatus('Browser tidak mendukung kamera');
-  } else {
-    startCamera();
-  }
-
-  window.addEventListener('beforeunload', function(){
-    if(recorder && recorder.state !== 'inactive') recorder.stop();
-    if(stream) stream.getTracks().forEach(function(t){t.stop();});
-    if(frameReq) cancelAnimationFrame(frameReq);
-  });
-})();
+function loadCfg(){
+try{return Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem("par.cfg")||"{}"))}catch(e){return Object.assign({},DEFAULTS)}
+}
+function saveCfg(){
+try{localStorage.setItem("par.cfg",JSON.stringify(cfg))}catch(e){}
+$("modelTag").textContent=cfg.model;
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function codeHtml(b){
+return `<figure class="code"><figcaption><span>${esc(b.l||"teks")}</span><button type="button" data-copy>Salin</button></figcaption><pre><code>${esc(b.c)}</code></pre></figure>`;
+}
+function inline(t){
+return t.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function md(src){
+const blocks=[];
+let s=src.replace(/```([\w+#.-]*)\n?([\s\S]*?)(```|$)/g,(m,l,c)=>{blocks.push({l,c:c.replace(/\n$/,"")});return "\u0000"+(blocks.length-1)+"\u0000"});
+s=esc(s);
+const out=[];
+let list=null;
+const close=()=>{if(list){out.push("</"+list+">");list=null}};
+for(const line of s.split("\n")){
+let m;
+if((m=line.match(/^\u0000(\d+)\u0000$/))){close();out.push(m[0]);continue}
+if((m=line.match(/^(#{1,4})\s+(.*)/))){close();const n=m[1].length+1;out.push(`<h${n}>${inline(m[2])}</h${n}>`);continue}
+if((m=line.match(/^\s*[-*]\s+(.*)/))){if(list!=="ul"){close();out.push("<ul>");list="ul"}out.push(`<li>${inline(m[1])}</li>`);continue}
+if((m=line.match(/^\s*\d+[.)]\s+(.*)/))){if(list!=="ol"){close();out.push("<ol>");list="ol"}out.push(`<li>${inline(m[1])}</li>`);continue}
+if((m=line.match(/^&gt;\s?(.*)/))){close();out.push(`<blockquote>${inline(m[1])}</blockquote>`);continue}
+if(/^---+$/.test(line)){close();out.push("<hr>");continue}
+if(!line.trim()){close();continue}
+close();
+out.push(`<p>${inline(line)}</p>`);
+}
+close();
+return out.join("").replace(/\u0000(\d+)\u0000/g,(m,i)=>codeHtml(blocks[i]));
+}
+function copyText(text){
+if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);
+return new Promise((res,rej)=>{
+const t=document.createElement("textarea");
+t.value=text;t.style.position="fixed";t.style.opacity="0";
+document.body.appendChild(t);t.select();
+try{document.execCommand("copy")?res():rej()}catch(e){rej(e)}
+t.remove();
+});
+}
+function nearBottom(){return scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<140}
+function toBottom(){scroller.scrollTo({top:scroller.scrollHeight,behavior:"auto"})}
+function renderEmpty(){
+chat.innerHTML=`<div class="empty"><h2>Mau bikin apa hari ini?</h2><div class="starters">${STARTERS.map(s=>`<button type="button">${esc(s)}</button>`).join("")}</div></div>`;
+chat.querySelectorAll(".starters button").forEach(b=>b.addEventListener("click",()=>send(b.textContent)));
+}
+function addMsg(role){
+const el=document.createElement("div");
+el.className="msg "+(role==="user"?"me":"ai");
+chat.appendChild(el);
+return el;
+}
+function setBusy(on){
+sendBtn.textContent=on?"Stop":"Kirim";
+sendBtn.classList.toggle("stop",on);
+sendBtn.setAttribute("aria-label",on?"Hentikan":"Kirim");
+}
+async function send(text){
+text=text.trim();
+if(!text)return;
+if(!cfg.key){openSettings();$("hint").textContent="Isi API key dulu.";return}
+if(!history.length)chat.innerHTML="";
+history.push({role:"user",content:text});
+const me=addMsg("user");
+me.textContent=text;
+const ai=addMsg("ai");
+ai.innerHTML='<span class="dots"></span>';
+toBottom();
+input.value="";
+grow();
+controller=new AbortController();
+setBusy(true);
+let reply="";
+let raf=0;
+const paint=()=>{raf=0;const stick=nearBottom();ai.innerHTML=md(reply)||'<span class="dots"></span>';if(stick)toBottom()};
+try{
+const res=await fetch(cfg.base.replace(/\/$/,"")+"/chat/completions",{
+method:"POST",
+headers:{"Content-Type":"application/json",Authorization:"Bearer "+cfg.key},
+body:JSON.stringify({model:cfg.model,stream:true,messages:[{role:"system",content:cfg.prompt},...history]}),
+signal:controller.signal
+});
+if(!res.ok)throw new Error("HTTP "+res.status+": "+(await res.text()).slice(0,300));
+const reader=res.body.getReader();
+const dec=new TextDecoder();
+let buf="";
+for(;;){
+const {done,value}=await reader.read();
+if(done)break;
+buf+=dec.decode(value,{stream:true});
+const lines=buf.split("\n");
+buf=lines.pop();
+for(const line of lines){
+if(!line.startsWith("data:"))continue;
+const data=line.slice(5).trim();
+if(data==="[DONE]")continue;
+try{reply+=JSON.parse(data).choices[0].delta.content||""}catch(e){}
+}
+if(!raf)raf=requestAnimationFrame(paint);
+}
+}catch(e){
+if(e.name!=="AbortError"){
+const note=e instanceof TypeError?"Request diblokir browser (kemungkinan CORS) atau jaringan putus.":e.message;
+reply+=(reply?"\n\n":"")+"";
+ai.innerHTML=md(reply)+`<p class="err">${esc(note)}</p>`;
+}
+}
+if(raf)cancelAnimationFrame(raf);
+if(reply){
+ai.innerHTML=md(reply);
+history.push({role:"assistant",content:reply});
+const tools=document.createElement("div");
+tools.className="tools";
+tools.innerHTML='<button type="button" data-all>Salin semua</button>';
+tools.firstChild.addEventListener("click",e=>flash(e.target,copyText(reply)));
+ai.appendChild(tools);
+}else if(!ai.querySelector(".err")){
+ai.innerHTML='<p class="err">Tidak ada balasan.</p>';
+history.pop();
+}else{
+history.pop();
+}
+controller=null;
+setBusy(false);
+}
+function flash(btn,promise){
+const old=btn.textContent;
+promise.then(()=>{btn.textContent="Tersalin";btn.classList.add("done")}).catch(()=>{btn.textContent="Gagal"}).finally(()=>setTimeout(()=>{btn.textContent=old;btn.classList.remove("done")},1400));
+}
+chat.addEventListener("click",e=>{
+const btn=e.target.closest("[data-copy]");
+if(!btn)return;
+flash(btn,copyText(btn.closest(".code").querySelector("code").textContent));
+});
+function grow(){
+input.style.height="auto";
+input.style.height=Math.min(input.scrollHeight,160)+"px";
+}
+input.addEventListener("input",grow);
+input.addEventListener("keydown",e=>{
+if(e.key==="Enter"&&!e.shiftKey&&!/Mobi|Android/i.test(navigator.userAgent)){e.preventDefault();$("form").requestSubmit()}
+});
+$("form").addEventListener("submit",e=>{
+e.preventDefault();
+if(controller){controller.abort();return}
+send(input.value);
+});
+$("newBtn").addEventListener("click",()=>{
+if(controller)controller.abort();
+history=[];
+renderEmpty();
+});
+function openSettings(){
+$("cBase").value=cfg.base;
+$("cKey").value=cfg.key;
+$("cModel").value=cfg.model;
+$("cPrompt").value=cfg.prompt;
+$("hint").textContent="Key tersimpan di browser perangkat ini saja.";
+dlg.showModal();
+}
+$("setBtn").addEventListener("click",openSettings);
+$("closeBtn").addEventListener("click",()=>dlg.close());
+$("saveBtn").addEventListener("click",()=>{
+cfg={base:$("cBase").value.trim()||DEFAULTS.base,key:$("cKey").value.trim(),model:$("cModel").value.trim()||DEFAULTS.model,prompt:$("cPrompt").value.trim()};
+saveCfg();
+dlg.close();
+});
+$("loadBtn").addEventListener("click",async()=>{
+let url=$("cUrl").value.trim();
+if(!url)return;
+if(url.includes("github.com")&&url.includes("/blob/"))url=url.replace("github.com","raw.githubusercontent.com").replace("/blob/","/");
+try{
+const r=await fetch(url);
+if(!r.ok)throw new Error("HTTP "+r.status);
+const t=await r.text();
+$("cPrompt").value=t;
+$("hint").textContent="Prompt dimuat ("+t.length+" karakter). Tekan Simpan.";
+}catch(e){
+$("hint").textContent="Gagal ambil prompt: "+e.message;
+}
+});
+saveCfg();
+renderEmpty();
+if(!cfg.key)setTimeout(openSettings,300);
 </script>
 </body>
- </html>
+</html>
